@@ -19,6 +19,7 @@ import { StackNavigationProp } from '@react-navigation/stack';
 const HomePage = () => {
   type RootStackParamList = {
     QuickPrint: undefined; // Define route names and their params
+    Folders: undefined;
   };
   
   const navigation = useNavigation<StackNavigationProp<RootStackParamList>>(); // Hook to access navigation
@@ -68,7 +69,7 @@ const HomePage = () => {
         contentContainerStyle={styles.shopList}
       />
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.footerButton}>
+        <TouchableOpacity style={styles.footerButton} onPress={() => navigation.navigate('Folders')}>
           <Ionicons name="folder-outline" size={width * 0.06} color="black" />
           <Text style={styles.footerText}>Folder</Text>
         </TouchableOpacity>
