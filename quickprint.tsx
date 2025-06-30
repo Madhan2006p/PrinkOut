@@ -14,6 +14,7 @@ import {
 import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import ScreenLayout from '@prinkout/components/ScreenLayout';
 
 const { width } = Dimensions.get('window');
 
@@ -61,16 +62,15 @@ export default function QuickPrint() {
     );
   };
 
+  const header = (
+    <View style={styles.header}>
+      <Text style={styles.headerTitle}>Quick Print</Text>
+    </View>
+  );
+
   return (
-    <SafeAreaView style={styles.safe}>
+    <ScreenLayout header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        {/** Back Button */}
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="#000" />
-        </TouchableOpacity>
-
-        <Text style={styles.header}>Edit</Text>
-
         {/** Documents Section */}
         {documents.map((doc) => (
           <View key={doc.id}>
@@ -141,27 +141,24 @@ export default function QuickPrint() {
           <Text style={styles.plusText}>+</Text>
         </TouchableOpacity>
       </ScrollView>
-
-      {/** Bottom Nav */}
-      <View style={styles.bottomNav}>
-        <Text>📁 Folder</Text>
-        <Text>📰 Blog</Text>
-        <TouchableOpacity style={styles.navPrint}>
-          <MaterialIcons name="print" size={20} color="#fff" />
-          <Text style={styles.navPrintText}>Print</Text>
-        </TouchableOpacity>
-        <Text>💬 Chats</Text>
-        <Text>👤 Profile</Text>
-      </View>
-    </SafeAreaView>
+    </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: {
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#bebebe',
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'semibold',
+    color: '#000',
     flex: 1,
-    backgroundColor: '#000',
-    paddingTop: Platform.OS === 'android' ? 30 : 0,
   },
   scroll: {
     backgroundColor: '#f2f2f2',
@@ -169,14 +166,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
     padding: 20,
-  },
-  backButton: {
-    marginBottom: 10,
-  },
-  header: {
-    fontSize: 22,
-    fontWeight: '600',
-    marginBottom: 20,
   },
   dropdown: {
     backgroundColor: '#e5e5e5',

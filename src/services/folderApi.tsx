@@ -12,6 +12,16 @@ export const fetchFolders = async (): Promise<FolderItem[]> => {
   return res.json();
 };
 
+export const createFolder = async (title: string): Promise<FolderItem> => {
+  const res = await fetch(`${BASE_URL}/folders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  });
+  if (!res.ok) throw new Error('Failed to create folder');
+  return res.json();
+};
+
 export const renameFolder = async ({ id, title }: { id: string; title: string }) => {
   const res = await fetch(`${BASE_URL}/folders/${id}`, {
     method: 'PATCH',

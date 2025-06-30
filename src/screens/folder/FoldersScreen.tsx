@@ -8,15 +8,17 @@ import {
   FlatList,
   Dimensions,
   TextInput,
+  BackHandler,
 } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchFolders, renameFolder, deleteFolder, FolderItem } from '@prinkout/services/folderApi';
+import { fetchFolders, renameFolder, deleteFolder, createFolder, FolderItem } from '@prinkout/services/folderApi';
 import * as DocumentPicker from 'expo-document-picker';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { createStackNavigator, StackNavigationProp } from '@react-navigation/stack';
-import FolderScreen from './FolderScreen';
+import FilesScreen from './FilesScreen';
+import ScreenLayout from '../../components/ScreenLayout';
+import QuickPrint from '../../../quickprint';
 
 const { width } = Dimensions.get('window');
 
@@ -29,8 +31,9 @@ interface CollapsibleCardProps {
   children?: () => React.ReactNode;
 }
 
-type FolderStackNavProps = {
-  FolderScreen: { id: string };
+export type FolderStackNavProps = {
+  EditFile: { id: string; title?: string };
+  FilesScreen: { id: string };
   FolderList: undefined;
 }
 
@@ -112,12 +115,22 @@ const FolderListScreen: React.FC = () => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['folders'] }),
   });
 
+  const createFolderMutation = useMutation({
+    mutationFn: createFolder,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['folders'] }),
+  });
+
   const handleRename = (id: string, newTitle: string) => {
     renameMutation.mutate({ id, title: newTitle });
   };
 
   const handleDelete = (id: string) => {
     deleteMutation.mutate(id);
+  };
+
+  const handleCreateFolder = () => {
+    const defaultTitle = `New Folder ${new Date().toLocaleDateString()}`;
+    createFolderMutation.mutate(defaultTitle);
   };
 
   const renderCard = ({ item }: { item: FolderItem }) => (
@@ -137,9 +150,9 @@ const FolderListScreen: React.FC = () => {
               const result = await DocumentPicker.getDocumentAsync({});
               if (!result.canceled) {
                 console.log('Selected file:', result.assets?.[0]);
-                navigation.navigate('FolderScreen', { id: item.id });
+                navigation.navigate('FilesScreen', { id: item.id });
               } else {
-                navigation.navigate('FolderScreen', { id: item.id });
+                navigation.navigate('FilesScreen', { id: item.id });
               }
             }}
           >
@@ -170,9 +183,7 @@ const FolderListScreen: React.FC = () => {
   const renderFooter = () => (
     <TouchableOpacity
       style={styles.addButton}
-      onPress={() => {
-        queryClient.invalidateQueries({ queryKey: ['folders'] });
-      }}
+      onPress={handleCreateFolder}
       activeOpacity={0.7}
     >
       <View style={styles.addButtonCircle}>
@@ -204,112 +215,74 @@ const FolderListScreen: React.FC = () => {
 };
 
 const FoldersScreen: React.FC = () => {
-  const queryClient = useQueryClient();
   const navigation = useNavigation<StackNavigationProp<FolderStackNavProps>>();
-  const { data: folders = [], isLoading, isError } = useQuery({
-    queryKey: ['folders'],
-    queryFn: fetchFolders,
-  });
+  const [currentScreen, setCurrentScreen] = useState<'FolderList' | 'FilesScreen' | 'EditFile'>('FolderList');
 
-  const renameMutation = useMutation({
-    mutationFn: renameFolder,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['folders'] }),
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: deleteFolder,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['folders'] }),
-  });
-
-  const handleRename = (id: string, newTitle: string) => {
-    renameMutation.mutate({ id, title: newTitle });
+  // Header content with dynamic title
+  const getHeaderTitle = () => {
+    switch (currentScreen) {
+      case 'EditFile':
+        return 'Edit';
+      case 'FilesScreen':
+        return 'Files';
+      default:
+        return 'Personal Folder';
+    }
   };
 
-  const handleDelete = (id: string) => {
-    deleteMutation.mutate(id);
-  };
-
-  const renderCard = ({ item }: { item: FolderItem }) => (
-    <CollapsibleCard
-      key={item.id}
-      id={item.id}
-      title={item.title}
-      date={item.date}
-      onRename={handleRename}
-      onDelete={handleDelete}
-    >
-      {() => (
-        <View style={styles.optionsContainer}>
-          <TouchableOpacity
-            style={styles.option}
-            onPress={async () => {
-              const result = await DocumentPicker.getDocumentAsync({});
-              if (!result.canceled) {
-                console.log('Selected file:', result.assets?.[0]);
-                navigation.navigate('FolderScreen', { id: item.id });
-              }
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.headerLeft}>
+        {currentScreen !== 'FolderList' && (
+          <TouchableOpacity 
+            style={styles.backButton} 
+            onPress={() => {
+              if ( navigation.canGoBack() )
+                navigation.goBack();
+              else
+                BackHandler.exitApp();
             }}
           >
-            <Ionicons name="cloud-upload-outline" size={24} color="#333" />
-            <Text style={styles.optionText}>Upload</Text>
+            <Ionicons name="arrow-back" size={24} color="#333" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.option}>
-            <Ionicons name="cloud-download-outline" size={24} color="#333" />
-            <Text style={styles.optionText}>Download</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.option}>
-            <Ionicons name="print-outline" size={24} color="#333" />
-            <Text style={styles.optionText}>Print</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.option}>
-            <Ionicons name="share-outline" size={24} color="#333" />
-            <Text style={styles.optionText}>Share</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.option} onPress={() => handleDelete(item.id)}>
-            <Ionicons name="trash-outline" size={24} color="#333" />
-            <Text style={styles.optionText}>Delete</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-    </CollapsibleCard>
-  );
-
-  const renderFooter = () => (
-    <TouchableOpacity
-      style={styles.addButton}
-      onPress={() => {
-        queryClient.invalidateQueries({ queryKey: ['folders'] });
-      }}
-      activeOpacity={0.7}
-    >
-      <View style={styles.addButtonCircle}>
-        <Ionicons name="add" size={32} color="#bebebe" />
+        )}
       </View>
-    </TouchableOpacity>
+      <Text style={styles.headerTitle}>{getHeaderTitle()}</Text>
+      <View style={styles.headerIcons}>
+        <TouchableOpacity style={styles.iconButton}>
+          <Ionicons name="calendar-outline" size={24} color="#333" />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.iconButton}>
+          <Ionicons name="search-outline" size={24} color="#333" />
+        </TouchableOpacity>
+      </View>
+    </View>
   );
 
   return (
-    <SafeAreaProvider>
-      <SafeAreaView style={styles.safeArea}>
-        <View style={styles.container}>
-          <View style={styles.header}>
-            <Text style={styles.headerTitle}>Personal Folder</Text>
-            <View style={styles.headerIcons}>
-              <TouchableOpacity style={styles.iconButton}>
-                <Ionicons name="calendar-outline" size={24} color="#333" />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.iconButton}>
-                <Ionicons name="search-outline" size={24} color="#333" />
-              </TouchableOpacity>
-            </View>
-          </View>
-          <Stack.Navigator screenOptions={{ headerShown: false, cardStyle: { backgroundColor: '#bebebe' } }} >
-            <Stack.Screen name="FolderList" component={FolderListScreen} />
-            <Stack.Screen name="FolderScreen" component={FolderScreen} />
-          </Stack.Navigator>
-        </View>
-      </SafeAreaView>
-    </SafeAreaProvider>
+    <ScreenLayout header={header}>
+      <View style={{ flex: 1 }}>
+        <Stack.Navigator 
+          screenOptions={{ headerShown: false, cardStyle: { backgroundColor: '#bebebe' } }}
+          screenListeners={{
+            focus: (e) => {
+              const routeName = e.target?.split('-')[0];
+              if (routeName === 'EditFile') {
+                setCurrentScreen('EditFile');
+              } else if (routeName === 'FilesScreen') {
+                setCurrentScreen('FilesScreen');
+              } else {
+                setCurrentScreen('FolderList');
+              }
+            },
+          }}
+        >
+          <Stack.Screen name="FolderList" component={FolderListScreen} />
+          <Stack.Screen name="FilesScreen" component={FilesScreen} />
+          <Stack.Screen name="EditFile" component={QuickPrint} />
+        </Stack.Navigator>
+      </View>
+    </ScreenLayout>
   );
 };
 
@@ -334,10 +307,13 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'semibold',
     color: '#000',
+    flex: 1,
   },
   headerIcons: {
     flexDirection: 'row',
     alignItems: 'center',
+    minWidth: 80,
+    justifyContent: 'flex-end',
   },
   iconButton: {
     marginLeft: 16,
@@ -409,6 +385,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 2,
+  },
+  backButton: {
+    padding: 4,
+    marginRight: 8,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
 });
 
