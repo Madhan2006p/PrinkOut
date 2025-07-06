@@ -1,7 +1,7 @@
 import React from 'react';
 import { createStackNavigator } from '@react-navigation/stack';
-import ChatsListScreen from './ChatsListScreen';
-import ChatScreen from './ChatScreen';
+import ChatsListScreen from '../screens/chats/ChatsListScreen';
+import ChatScreen from '../screens/chats/ChatScreen';
 
 export type ChatsStackParamList = {
   ChatsList: undefined;

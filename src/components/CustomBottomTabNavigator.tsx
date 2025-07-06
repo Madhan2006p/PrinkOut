@@ -7,7 +7,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import FoldersScreen from '../screens/folder/FoldersScreen';
 import BlogScreen from '../screens/BlogScreen';
 import PrintScreen from '../screens/PrintScreen';
-import ChatsNavigator from '../screens/chats/ChatsNavigator';
+import ChatsNavigator from '../navigation/ChatsNavigator';
 import ProfileScreen from '../screens/ProfileScreen';
 import HomePage from '../../HomePage';
 import QuickPrint from '../../quickprint';
