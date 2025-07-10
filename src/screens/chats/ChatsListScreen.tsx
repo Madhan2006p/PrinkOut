@@ -3,48 +3,33 @@ import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity } from 'react
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import ScreenLayout from '../../components/ScreenLayout';
+import { useContext } from 'react';
+import { AuthContext } from '../../context/AuthContext';
 
-// Mock data for chat items
-const mockChats = [
+// Only the two allowed users
+const allowedUsers = [
   {
-    id: '1',
-    name: 'John Doe',
-    lastMessage: 'Hey, how are you doing?',
-    datetime: '2:30 PM',
+    userId: 'fbd7ecec-4cb5-4178-8f1f-d602b20e104b',
+    name: 'fbd7ecec-4cb5-4178-8f1f-d602b20e104b',
+    lastMessage: '',
+    datetime: '',
     profilePicture: 'https://via.placeholder.com/50',
   },
   {
-    id: '2',
-    name: 'Jane Smith',
-    lastMessage: 'The document has been sent successfully',
-    datetime: '1:45 PM',
-    profilePicture: 'https://via.placeholder.com/50',
-  },
-  {
-    id: '3',
-    name: 'Mike Johnson',
-    lastMessage: 'Can you review the latest changes?',
-    datetime: '12:20 PM',
-    profilePicture: 'https://via.placeholder.com/50',
-  },
-  {
-    id: '4',
-    name: 'Sarah Wilson',
-    lastMessage: 'Meeting scheduled for tomorrow at 10 AM',
-    datetime: '11:15 AM',
-    profilePicture: 'https://via.placeholder.com/50',
-  },
-  {
-    id: '5',
-    name: 'David Brown',
-    lastMessage: 'Thanks for the quick response!',
-    datetime: '10:30 AM',
+    userId: '73c4f8be-15d0-47d7-9cc6-1639c8bbb4ca',
+    name: '73c4f8be-15d0-47d7-9cc6-1639c8bbb4ca',
+    lastMessage: '',
+    datetime: '',
     profilePicture: 'https://via.placeholder.com/50',
   },
 ];
 
 const ChatsListScreen: React.FC = () => {
   const navigation = useNavigation();
+  const { user } = useContext(AuthContext);
+
+  // Filter out the current user
+  const chatUsers = allowedUsers.filter(u => u.userId !== user?.userId);
 
   const handleChatPress = (chat: any) => {
     (navigation as any).navigate('ChatScreen', { chat });
@@ -77,9 +62,9 @@ const ChatsListScreen: React.FC = () => {
       <FlatList
         style={styles.container}
         contentContainerStyle={styles.listContent}
-        data={mockChats}
+        data={chatUsers}
         renderItem={renderChatItem}
-        keyExtractor={item => item.id}
+        keyExtractor={item => item.userId}
         showsVerticalScrollIndicator={false}
       />
     </ScreenLayout>

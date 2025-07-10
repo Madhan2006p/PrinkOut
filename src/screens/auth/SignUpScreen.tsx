@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useMutation } from '@tanstack/react-query';
 import { registerUser } from '../../services/authApi';
 import { AuthStackNavigationProp } from "@prinkout/navigation/AuthNavigator";
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 
 export default function SignUpScreen() {
     const [name, setName] = useState("");
@@ -59,11 +60,13 @@ export default function SignUpScreen() {
                     <Text style={styles.toastText}>{error}</Text>
                 </Animated.View>
             )}
-            <View style={styles.flexGrow} />
-            <KeyboardAvoidingView
-                behavior={Platform.OS === "ios" ? "padding" : undefined}
-                style={styles.cardWrapper}
+            <KeyboardAwareScrollView
+                contentContainerStyle={styles.cardWrapper}
+                enableOnAndroid={true}
+                extraScrollHeight={40}
+                keyboardShouldPersistTaps="handled"
             >
+                <View style={styles.flexGrow} />
                 <View style={styles.card}>
                     <Text style={styles.title}>Signup</Text>
                     <Text style={styles.subtitle}>Lets get started</Text>
@@ -86,7 +89,7 @@ export default function SignUpScreen() {
                         <Text style={styles.buttonText}>{mutation.status === 'pending' ? 'SIGNING UP...' : 'SIGN UP'}</Text>
                     </TouchableOpacity>
                 </View>
-            </KeyboardAvoidingView>
+            </KeyboardAwareScrollView>
         </SafeAreaView>
     );
 }
@@ -122,6 +125,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     cardWrapper: {
+        flex: 1,
         justifyContent: 'flex-end',
     },
     card: {

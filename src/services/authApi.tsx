@@ -82,3 +82,25 @@ export const verifyOtp = async (mobile: string, otp: string) => {
     }
     return data;
 };
+
+export const updateUserDetails = async (details: {
+  mobile: string;
+  address?: string;
+  latitude?: string;
+  longitude?: string;
+  pincode?: string;
+  userName: string;
+}) => {
+  const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/users/update-user-details`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(details),
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data.message || 'Update user details failed');
+  }
+  return data;
+};

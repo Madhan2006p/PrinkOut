@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useContext, useEffect } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Image, KeyboardAvoidingView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRoute, useNavigation } from '@react-navigation/native';
@@ -6,6 +6,8 @@ import { RouteProp } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import ScreenLayout from '../../components/ScreenLayout';
 import { ChatsStackParamList } from '../../navigation/ChatsNavigator';
+import { listenToMessages, sendMessage, FirestoreMessage } from '../../services/chatApi';
+import { AuthContext } from '../../context/AuthContext';
 
 type ChatScreenRouteProp = RouteProp<ChatsStackParamList, 'ChatScreen'>;
 type ChatScreenNavigationProp = StackNavigationProp<ChatsStackParamList, 'ChatScreen'>;
@@ -68,8 +70,18 @@ const ChatScreen: React.FC = () => {
   const navigation = useNavigation<ChatScreenNavigationProp>();
   const { chat } = route.params;
   
-  const [messages, setMessages] = useState(initialMessages);
+  const { user } = useContext(AuthContext);
+  const currentUserId = user?.userId;
+  const otherUserId = chat?.userId;
+
+  const [messages, setMessages] = useState<FirestoreMessage[]>([]);
   const [inputText, setInputText] = useState('');
+
+  useEffect(() => {
+    if (!currentUserId || !otherUserId) return;
+    const unsubscribe = listenToMessages(currentUserId, otherUserId, setMessages);
+    return unsubscribe;
+  }, [currentUserId, otherUserId]);
 
   const getCurrentTime = () => {
     const now = new Date();
@@ -85,33 +97,13 @@ const ChatScreen: React.FC = () => {
     return randomResponses[randomIndex];
   };
 
-  const handleSendMessage = () => {
-    if (inputText.trim() === '') return;
-
-    // Add user message
-    const userMessage = {
-      id: Date.now().toString(),
-      text: inputText.trim(),
-      isOwn: true,
-      timestamp: getCurrentTime(),
-    };
-
-    setMessages(prev => [...prev, userMessage]);
+  const handleSendMessage = async () => {
+    if (inputText.trim() === '' || !currentUserId || !otherUserId) return;
+    await sendMessage(currentUserId, otherUserId, inputText);
     setInputText('');
-
-    // Generate and add random response after a short delay
-    setTimeout(() => {
-      const responseMessage = {
-        id: (Date.now() + 1).toString(),
-        text: generateRandomResponse(),
-        isOwn: false,
-        timestamp: getCurrentTime(),
-      };
-      setMessages(prev => [...prev, responseMessage]);
-    }, 1000);
   };
 
-  const renderMessage = ({ item }: { item: any }) => (
+  const renderMessage = ({ item }: { item: FirestoreMessage }) => (
     <View style={[styles.messageContainer, item.isOwn ? styles.ownMessage : styles.otherMessage]}>
       <View style={[styles.messageBubble, item.isOwn ? styles.ownBubble : styles.otherBubble]}>
         <Text style={[styles.messageText, item.isOwn ? styles.ownText : styles.otherText]}>
@@ -142,7 +134,7 @@ const ChatScreen: React.FC = () => {
     <ScreenLayout header={header}>
       <View style={styles.container}>
         <KeyboardAvoidingView style={{flex: 1}}
-          behavior={Platform.OS === 'ios' ? 'padding': undefined}
+          behavior={Platform.OS === 'ios' ? 'padding': 'height'}
           keyboardVerticalOffset={130}
         >
           <FlatList

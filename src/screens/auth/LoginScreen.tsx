@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext } from "react";
-import { Text, View, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Animated } from "react-native";
+import { Text, View, TextInput, TouchableOpacity, StyleSheet, Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { AuthStackNavigationProp, AuthStackParamList } from "../../navigation/AuthNavigator";
@@ -7,6 +7,7 @@ import { useMutation } from '@tanstack/react-query';
 import { loginUserWithMobile, verifyOtp } from '../../services/authApi';
 import { RouteProp } from '@react-navigation/native';
 import { AuthContext } from '../../context/AuthContext';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 
 export default function LoginScreen() {
     const route = useRoute<RouteProp<AuthStackParamList, 'Login'>>();
@@ -96,11 +97,13 @@ export default function LoginScreen() {
                     <Text style={styles.toastText}>{error || success}</Text>
                 </Animated.View>
             )}
-            <View style={styles.flexGrow} />
-            <KeyboardAvoidingView
-                behavior={Platform.OS === "ios" ? "padding" : undefined}
-                style={styles.cardWrapper}
+            <KeyboardAwareScrollView
+                contentContainerStyle={[styles.cardWrapper]}
+                enableOnAndroid={true}
+                extraScrollHeight={40}
+                keyboardShouldPersistTaps="handled"
             >
+                <View style={styles.flexGrow} />
                 <View style={styles.card}>
                     <Text style={styles.title}>Login</Text>
                     {waitingForOtp ? (
@@ -133,7 +136,7 @@ export default function LoginScreen() {
                         </>
                     )}
                 </View>
-            </KeyboardAvoidingView>
+            </KeyboardAwareScrollView>
         </SafeAreaView>
     );
 }
@@ -169,6 +172,7 @@ const styles = StyleSheet.create({
         flex: 1,
     },
     cardWrapper: {
+        flex: 1,
         justifyContent: 'flex-end',
     },
     card: {
