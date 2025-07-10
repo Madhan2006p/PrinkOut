@@ -1,33 +1,92 @@
 import { AuthStackParamList } from "@prinkout/navigation/AuthNavigator";
-import { RouteProp, useRoute } from "@react-navigation/native";
+import { RouteProp, useRoute, useNavigation } from "@react-navigation/native";
 import React, { useState } from "react";
-import { Text, View, TextInput, TouchableOpacity, StyleSheet } from "react-native";
+import { Text, View, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Alert, Animated } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useMutation } from '@tanstack/react-query';
+import { registerUser } from '../../services/authApi';
+import { AuthStackNavigationProp } from "@prinkout/navigation/AuthNavigator";
 
 export default function SignUpScreen() {
     const [name, setName] = useState("");
+    const [mobileNumber, setMobileNumber] = useState("");
+    const [error, setError] = useState<string | null>(null);
+    const [toastOpacity] = useState(new Animated.Value(0));
     const route = useRoute<RouteProp<AuthStackParamList, 'SignUp'>>();
+    const navigation = useNavigation<AuthStackNavigationProp>();
+
+    React.useEffect(() => {
+        if (route.params?.mobileNumber) {
+            setMobileNumber(route.params.mobileNumber);
+        }
+    }, [route.params?.mobileNumber]);
+
+    const showToast = (msg: string) => {
+        setError(msg);
+        Animated.timing(toastOpacity, {
+            toValue: 1,
+            duration: 200,
+            useNativeDriver: true,
+        }).start(() => {
+            setTimeout(() => {
+                Animated.timing(toastOpacity, {
+                    toValue: 0,
+                    duration: 300,
+                    useNativeDriver: true,
+                }).start(() => setError(null));
+            }, 2500);
+        });
+    };
+
+    const mutation = useMutation({
+        mutationFn: (mobile: string) => registerUser(mobile),
+        onSuccess: () => {
+            navigation.navigate('Login', { mobileNumber });
+        },
+        onError: (error: any) => {
+            showToast(error.message || 'Signup failed');
+        },
+    });
 
     const handleSignUp = () => {
-        // Handle sign up logic here
-        console.log("Sign up with name:", name);
+        mutation.mutate(mobileNumber);
     };
 
     return (
         <SafeAreaView style={styles.container}>
-            <View style={styles.formContainer}>
-                <Text style={styles.title}>Sign Up {route.params.mobileNumber}</Text>
-                <TextInput
-                    style={styles.input}
-                    placeholder="Enter name"
-                    value={name}
-                    onChangeText={setName}
-                    maxLength={50}
-                />
-                <TouchableOpacity style={styles.button} onPress={handleSignUp}>
-                    <Text style={styles.buttonText}>Sign Up</Text>
-                </TouchableOpacity>
-            </View>
+            {error && (
+                <Animated.View style={[styles.toast, { opacity: toastOpacity }]}> 
+                    <Text style={styles.toastText}>{error}</Text>
+                </Animated.View>
+            )}
+            <View style={styles.flexGrow} />
+            <KeyboardAvoidingView
+                behavior={Platform.OS === "ios" ? "padding" : undefined}
+                style={styles.cardWrapper}
+            >
+                <View style={styles.card}>
+                    <Text style={styles.title}>Signup</Text>
+                    <Text style={styles.subtitle}>Lets get started</Text>
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Name"
+                        value={name}
+                        onChangeText={setName}
+                        maxLength={50}
+                    />
+                    <TextInput
+                        style={styles.input}
+                        placeholder="Mobile number"
+                        value={mobileNumber}
+                        onChangeText={setMobileNumber}
+                        keyboardType="phone-pad"
+                        maxLength={15}
+                    />
+                    <TouchableOpacity style={styles.button} onPress={handleSignUp} disabled={mutation.status === 'pending'}>
+                        <Text style={styles.buttonText}>{mutation.status === 'pending' ? 'SIGNING UP...' : 'SIGN UP'}</Text>
+                    </TouchableOpacity>
+                </View>
+            </KeyboardAvoidingView>
         </SafeAreaView>
     );
 }
@@ -35,32 +94,79 @@ export default function SignUpScreen() {
 const styles = StyleSheet.create({
     container: {
         flex: 1,
+        backgroundColor: '#f2f2f2',
     },
-    formContainer: {
-        flex: 1,
-        justifyContent: 'center',
+    toast: {
+        position: 'absolute',
+        top: 40,
+        left: 20,
+        right: 20,
+        backgroundColor: '#e74c3c',
+        paddingVertical: 12,
         paddingHorizontal: 20,
+        borderRadius: 10,
+        zIndex: 100,
+        alignItems: 'center',
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.15,
+        shadowRadius: 6,
+        elevation: 8,
+    },
+    toastText: {
+        color: '#fff',
+        fontWeight: 'bold',
+        fontSize: 15,
+    },
+    flexGrow: {
+        flex: 1,
+    },
+    cardWrapper: {
+        justifyContent: 'flex-end',
+    },
+    card: {
+        backgroundColor: '#fff',
+        borderTopLeftRadius: 28,
+        borderTopRightRadius: 28,
+        paddingHorizontal: 24,
+        paddingTop: 32,
+        paddingBottom: 40,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.08,
+        shadowRadius: 8,
+        elevation: 8,
     },
     title: {
-        fontSize: 24,
+        fontSize: 28,
         fontWeight: 'bold',
-        textAlign: 'center',
-        marginBottom: 30,
+        marginBottom: 4,
+        color: '#444',
+    },
+    subtitle: {
+        fontSize: 15,
+        color: '#888',
+        marginBottom: 28,
     },
     input: {
-        borderWidth: 1,
-        borderRadius: 8,
-        padding: 15,
-        marginBottom: 20,
+        backgroundColor: '#f6f7fa',
+        borderRadius: 10,
+        padding: 16,
+        marginBottom: 18,
         fontSize: 16,
+        borderWidth: 0,
     },
     button: {
-        borderRadius: 8,
-        padding: 15,
+        backgroundColor: '#888',
+        borderRadius: 24,
+        paddingVertical: 16,
         alignItems: 'center',
+        marginTop: 8,
     },
     buttonText: {
-        fontSize: 16,
-        fontWeight: '600',
+        fontSize: 17,
+        fontWeight: 'bold',
+        color: '#fff',
+        letterSpacing: 1,
     },
 }); 

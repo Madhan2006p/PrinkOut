@@ -35,3 +35,50 @@ export const loginUser = async (firebase_user_id: string): Promise<LoginResponse
         };
     }
 };
+
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
+
+export const registerUser = async (mobile: string) => {
+    const response = await fetch(`${BASE_URL}/api/v1/users/auth/register`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ mobile }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.message || 'Signup failed');
+    }
+    return data;
+};
+
+export const loginUserWithMobile = async (mobile: string) => {
+    const response = await fetch(`${BASE_URL}/api/v1/users/auth/login`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ mobile }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.message || 'Login failed');
+    }
+    return data;
+};
+
+export const verifyOtp = async (mobile: string, otp: string) => {
+    const response = await fetch(`${BASE_URL}/api/v1/users/auth/verifyOTP`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ mobile, otp }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data.message || 'OTP verification failed');
+    }
+    return data;
+};

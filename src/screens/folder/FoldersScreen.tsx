@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useContext } from 'react';
 import {
   View,
   Text,
@@ -12,13 +12,14 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchFolders, renameFolder, deleteFolder, createFolder, FolderItem } from '@prinkout/services/folderApi';
+import { fetchFolders, renameFolder, deleteFolder, createFolder, FolderItem, uploadFileToFolder } from '@prinkout/services/folderApi';
 import * as DocumentPicker from 'expo-document-picker';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { createStackNavigator, StackNavigationProp } from '@react-navigation/stack';
 import FilesScreen from './FilesScreen';
 import ScreenLayout from '../../components/ScreenLayout';
 import QuickPrint from '../../../quickprint';
+import { AuthContext } from '../../context/AuthContext';
 
 const { width } = Dimensions.get('window');
 
@@ -100,9 +101,11 @@ const Stack = createStackNavigator();
 const FolderListScreen: React.FC = () => {
   const queryClient = useQueryClient();
   const navigation = useNavigation<StackNavigationProp<FolderStackNavProps>>();
+  const { user } = useContext(AuthContext);
   const { data: folders = [], isLoading, isError, refetch, isFetching } = useQuery({
-    queryKey: ['folders'],
-    queryFn: fetchFolders,
+    queryKey: ['folders', user?.userId],
+    queryFn: () => user ? fetchFolders(user.userId) : Promise.resolve([]),
+    enabled: !!user,
   });
 
   const renameMutation = useMutation({
@@ -116,7 +119,7 @@ const FolderListScreen: React.FC = () => {
   });
 
   const createFolderMutation = useMutation({
-    mutationFn: createFolder,
+    mutationFn: ({ folderName, userId }: { folderName: string; userId: string }) => createFolder(folderName, userId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['folders'] }),
   });
 
@@ -129,8 +132,23 @@ const FolderListScreen: React.FC = () => {
   };
 
   const handleCreateFolder = () => {
+    if (!user) return;
     const defaultTitle = `New Folder ${new Date().toLocaleDateString()}`;
-    createFolderMutation.mutate(defaultTitle);
+    createFolderMutation.mutate({ folderName: defaultTitle, userId: user.userId });
+  };
+
+  const handleUpload = async () => {
+    try {
+      if (!user) throw new Error('User not found');
+      if (!folders.length) throw new Error('No folder selected');
+      // For demo, upload to the first folder in the list
+      const folderId = folders[0].id;
+      await uploadFileToFolder(folderId, user.userId);
+      alert('File uploaded and added to folder!');
+      refetch();
+    } catch (err: any) {
+      alert('Upload failed: ' + (err.message || err));
+    }
   };
 
   const renderCard = ({ item }: { item: FolderItem }) => (
@@ -147,19 +165,23 @@ const FolderListScreen: React.FC = () => {
           <TouchableOpacity
             style={styles.option}
             onPress={async () => {
-              const result = await DocumentPicker.getDocumentAsync({});
-              if (!result.canceled) {
-                console.log('Selected file:', result.assets?.[0]);
-                navigation.navigate('FilesScreen', { id: item.id });
-              } else {
-                navigation.navigate('FilesScreen', { id: item.id });
+              try {
+                if (!user) throw new Error('User not found');
+                await uploadFileToFolder(item.id, user.userId);
+                alert('File uploaded and added to folder!');
+                refetch();
+              } catch (err: any) {
+                alert('Upload failed: ' + (err.message || err));
               }
             }}
           >
             <Ionicons name="cloud-upload-outline" size={24} color="#333" />
             <Text style={styles.optionText}>Upload</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.option}>
+          <TouchableOpacity 
+            style={styles.option}
+            onPress={() => navigation.navigate('FilesScreen', { id: item.id })}  
+          >
             <Ionicons name="cloud-download-outline" size={24} color="#333" />
             <Text style={styles.optionText}>Download</Text>
           </TouchableOpacity>

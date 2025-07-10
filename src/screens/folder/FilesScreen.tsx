@@ -1,12 +1,14 @@
 import React from 'react';
-import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, Linking } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getFiles, FileItem, deleteFile } from '@prinkout/services/fileApi';
+import { getFiles, FileItem, deleteFile, getPresignedUploadUrl, uploadFileToS3, addFileToFolder, downloadAndShareFile } from '@prinkout/services/fileApi';
 import ScreenLayout from '../../components/ScreenLayout';
 import { FolderStackNavProps } from './FoldersScreen';
 import { StackNavigationProp } from '@react-navigation/stack/lib/typescript/src';
+import * as DocumentPicker from 'expo-document-picker';
+import { AuthContext } from '../../context/AuthContext';
 
 const actions = [
   { icon: 'create-outline', label: 'Edit', navigateTo: '' },
@@ -22,6 +24,7 @@ const FilesScreen: React.FC = () => {
   const navigation = useNavigation<StackNavigationProp<FolderStackNavProps>>();
   const { id: folderId } = route.params;
   const queryClient = useQueryClient();
+  const { user } = React.useContext(AuthContext);
 
   // Fetch files
   const { data: files = [], isLoading, isError, isFetching, refetch } = useQuery({
@@ -31,20 +34,67 @@ const FilesScreen: React.FC = () => {
 
   // Delete file mutation
   const deleteMutation = useMutation({
-    mutationFn: (fileId: string) => deleteFile(folderId, fileId),
+    mutationFn: (fileId: string) => deleteFile({ folderId, fileId }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['files', folderId] }),
+  });
+
+  // Upload file mutation
+  const uploadMutation = useMutation({
+    mutationFn: async () => {
+      if (!user) throw new Error('User not found');
+      const result = await DocumentPicker.getDocumentAsync({ type: 'application/pdf' });
+      if (result.canceled || !result.assets || result.assets.length === 0) return;
+      const fileAsset = result.assets[0];
+      const fileType = 'PDF';
+      const presigned = await getPresignedUploadUrl(fileType);
+      const fileUri = fileAsset.uri;
+      const fileId = presigned.fileId;
+      const uploadUrl = presigned.uploadUrl;
+      // Fetch file as blob
+      const response = await fetch(fileUri);
+      const fileBlob = await response.blob();
+      await uploadFileToS3(uploadUrl, fileBlob, fileAsset.mimeType || 'application/pdf');
+      await addFileToFolder(folderId, fileId, uploadUrl.split('?')[0], user.userId);
+    },
+    onSuccess: () => {
+      alert('File uploaded and added to folder!');
+      refetch();
+    },
+    onError: (err: any) => {
+      alert('Upload failed: ' + (err.message || err));
+    }
+  });
+
+  // Download file mutation
+  const downloadMutation = useMutation({
+    mutationFn: (fileId: string) => downloadAndShareFile(fileId),
+    onSuccess: (uri) => {
+      alert('File saved to: ' + uri);
+      // Optionally, open the file here
+    },
+    onError: (err: any) => {
+      alert('Download failed: ' + (err.message || err));
+    }
   });
 
   const handleDelete = (fileId: string) => {
     deleteMutation.mutate(fileId);
   };
 
+  const handleUpload = () => {
+    uploadMutation.mutate();
+  };
+
+  const handleDownload = (fileId: string) => {
+    downloadMutation.mutate(fileId);
+  };
+
   const renderDocument = ({ item }: { item: FileItem }) => (
     <View style={styles.docCard}>
-      <Image source={{ uri: item.preview }} style={styles.docPreview} />
+      <Image source={require('../../../assets/icon.png')} style={styles.docPreview} />
       <View style={styles.docInfo}>
-        <Text style={styles.docName}>{item.name}</Text>
-        <Text style={styles.docDate}>{item.date}</Text>
+        <Text style={styles.docName}>{item.fileName || 'Untitled'}</Text>
+        <Text style={styles.docDate}>{item.uploadedAt ? new Date(item.uploadedAt).toLocaleString() : ''}</Text>
       </View>
       <View style={styles.docActions}>
         {actions.map(action => (
@@ -53,10 +103,12 @@ const FilesScreen: React.FC = () => {
             style={styles.docActionBtn}
             onPress={
               action.label === 'Delete'
-                ? () => handleDelete(item.id)
-                : (action.label === 'Edit' 
-                  ? () => navigation.navigate('EditFile', { id: item.id }) 
-                  : undefined)
+                ? () => handleDelete(item.fileId)
+                : action.label === 'Edit'
+                  ? () => navigation.navigate('EditFile', { id: item.fileId })
+                  : action.label === 'Download'
+                    ? () => handleDownload(item.fileId)
+                    : undefined
             }
           >
             <Text style={styles.docActionLabel}>{action.label}</Text>
@@ -79,7 +131,7 @@ const FilesScreen: React.FC = () => {
         contentContainerStyle={styles.listContent}
         data={files}
         renderItem={renderDocument}
-        keyExtractor={item => item.id}
+        keyExtractor={item => item.fileId}
         refreshing={isFetching && !isLoading}
         onRefresh={async () => { await refetch(); }}
       />
