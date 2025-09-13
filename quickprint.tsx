@@ -15,22 +15,37 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import ScreenLayout from '@prinkout/components/ScreenLayout';
+import CustomDropdown from '@prinkout/components/CustomDropdown';
 
 const { width } = Dimensions.get('window');
 
 export default function QuickPrint() {
   const navigation = useNavigation();
   const [colorToggle, setColorToggle] = useState(false); // Toggle state
-  const [size, setSize] = useState(''); // Size input state
-  const [texture, setTexture] = useState(''); // Texture input state
+
+  const sizeOptions = [
+    { label: 'A4 (210 x 297 mm)', value: 'A4' },
+    { label: 'A3 (297 x 420 mm)', value: 'A3' },
+    { label: 'A5 (148 x 210 mm)', value: 'A5' },
+    { label: 'Letter (216 x 279 mm)', value: 'Letter' },
+    { label: 'Legal (216 x 356 mm)', value: 'Legal' },
+  ];
+  const textureOptions = [
+    { label: 'Glossy', value: 'glossy' },
+    { label: 'Matte', value: 'matte' },
+    { label: 'Satin', value: 'satin' },
+    { label: 'Textured', value: 'textured' },
+    { label: 'Smooth', value: 'smooth' },
+  ];
   const [documents, setDocuments] = useState([
-    { id: 1, name: 'Document 1', expanded: true },
-    { id: 2, name: 'Document 2', expanded: false },
-    { id: 3, name: 'Document 3', expanded: false },
+    { id: 1, name: 'Document 1', expanded: true, size: '', texture: '' },
   ]);
 
   const handlePrint = () => {
-    alert(`Printing with settings:\nSize: ${size}\nTexture: ${texture}\nMode: ${colorToggle ? 'Color' : 'B/W'}`);
+    alert(`Printing with settings:\nSize: ${"size"}\nTexture: ${"texture"}\nMode: ${colorToggle ? 'Color' : 'B/W'}`);
+  };
+  const handleChange = (docId: number, value: string, field: "size" | "texture") => {
+    setDocuments(prev => prev.map(doc => doc.id === docId ? { ...doc, [field]: value } : doc));
   };
 
   const handleUpload = async () => {
@@ -51,7 +66,7 @@ export default function QuickPrint() {
 
   const handleAddDocument = () => {
     const newId = documents.length + 1;
-    setDocuments([...documents, { id: newId, name: `Document ${newId}`, expanded: false }]);
+    setDocuments([...documents, { id: newId, name: `Document ${newId}`, expanded: false, size: '', texture: '' }]);
   };
 
   const toggleDocumentExpansion = (id: number) => {
@@ -96,17 +111,17 @@ export default function QuickPrint() {
             </TouchableOpacity>
             {doc.expanded && (
               <View>
-                <TextInput
-                  style={styles.dropdown}
-                  placeholder="Enter Size"
-                  value={size}
-                  onChangeText={setSize}
+                <CustomDropdown
+                  options={sizeOptions}
+                  selected={doc.size}
+                  setSelected={(val) => handleChange(doc.id, val, "size")}
+                  placeholder="Select Size"
                 />
-                <TextInput
-                  style={styles.dropdown}
-                  placeholder="Enter Texture"
-                  value={texture}
-                  onChangeText={setTexture}
+                <CustomDropdown
+                  options={textureOptions}
+                  selected={doc.texture}
+                  setSelected={(val) => handleChange(doc.id, val, "texture")}
+                  placeholder="Select Texture"
                 />
                 <View style={styles.uploadSection}>
                   <Text style={styles.paperSize}>A4 - 210 x 297 mm</Text>
