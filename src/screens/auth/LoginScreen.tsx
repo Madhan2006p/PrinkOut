@@ -60,7 +60,7 @@ export default function LoginScreen() {
     const verifyOtpMutation = useMutation({
         mutationFn: async ({ mobile, otp }: { mobile: string; otp: string }) => {
             // Call verifyOtp and get both data and response
-            const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL}/api/v1/users/auth/verifyOTP`, {
+            const response = await fetch(`https://prinkoutfrontend-8u3b.onrender.com/api/v1/users/auth/verifyOTP`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ mobile, otp }),

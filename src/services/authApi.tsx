@@ -36,9 +36,10 @@ export const loginUser = async (firebase_user_id: string): Promise<LoginResponse
     }
 };
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
+const BASE_URL = "https://prinkoutfrontend-8u3b.onrender.com";
 
 export const registerUser = async (mobile: string) => {
+    console.log('Registering user with mobile:', mobile);
     const response = await fetch(`${BASE_URL}/api/v1/users/auth/register`, {
         method: 'POST',
         headers: {
@@ -47,6 +48,7 @@ export const registerUser = async (mobile: string) => {
         body: JSON.stringify({ mobile }),
     });
     const data = await response.json();
+    console.log('Register response:', data);
     if (!response.ok) {
         throw new Error(data.message || 'Signup failed');
     }
@@ -91,7 +93,7 @@ export const updateUserDetails = async (details: {
   pincode?: string;
   userName: string;
 }) => {
-  const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL || 'http://localhost:5000'}/api/v1/users/update-user-details`, {
+  const response = await fetch(`https://prinkoutfrontend-8u3b.onrender.com/api/v1/users/update-user-details`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

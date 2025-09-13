@@ -1,4 +1,4 @@
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL || process.env.API_URL || 'http://localhost:8000';
+const BASE_URL = 'https://prinkoutfrontend-8u3b.onrender.com';
 
 import { getPresignedUploadUrl, uploadFileToS3, addFileToFolder } from './fileApi';
 import * as DocumentPicker from 'expo-document-picker';

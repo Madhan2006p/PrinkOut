@@ -1,7 +1,7 @@
 import * as FileSystem from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
-const BASE_URL = process.env.EXPO_PUBLIC_API_URL || process.env.API_URL || 'http://localhost:8000';
+const BASE_URL = 'https://prinkoutfrontend-8u3b.onrender.com';
 
 export interface FileItem {
   fileId: string;

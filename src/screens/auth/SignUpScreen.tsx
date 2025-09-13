@@ -42,9 +42,11 @@ export default function SignUpScreen() {
     const mutation = useMutation({
         mutationFn: (mobile: string) => registerUser(mobile),
         onSuccess: () => {
+            console.log('Signup successful');
             navigation.navigate('Login', { mobileNumber });
         },
         onError: (error: any) => {
+            console.error('Signup error:', error);
             showToast(error.message || 'Signup failed');
         },
     });
