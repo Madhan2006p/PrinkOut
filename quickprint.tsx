@@ -3,284 +3,289 @@ import {
   View,
   Text,
   StyleSheet,
-  TextInput,
   Switch,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
-  Dimensions,
-  Platform,
+  Image,
+  Alert
 } from 'react-native';
-import * as DocumentPicker from 'expo-document-picker';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import { Document } from '@prinkout/types/quickPrint.types';
 import ScreenLayout from '@prinkout/components/ScreenLayout';
-import CustomDropdown from '@prinkout/components/CustomDropdown';
+import Selector from '@prinkout/components/Toggler';
+import DocumentCard from '@prinkout/components/DocumentCard';
 
-const { width } = Dimensions.get('window');
+// Types
+type PrintStep = "init" | "shops" | "order_confirmation";
 
 export default function QuickPrint() {
   const navigation = useNavigation();
-  const [colorToggle, setColorToggle] = useState(false); // Toggle state
-
-  const sizeOptions = [
-    { label: 'A4 (210 x 297 mm)', value: 'A4' },
-    { label: 'A3 (297 x 420 mm)', value: 'A3' },
-    { label: 'A5 (148 x 210 mm)', value: 'A5' },
-    { label: 'Letter (216 x 279 mm)', value: 'Letter' },
-    { label: 'Legal (216 x 356 mm)', value: 'Legal' },
-  ];
-  const textureOptions = [
-    { label: 'Glossy', value: 'glossy' },
-    { label: 'Matte', value: 'matte' },
-    { label: 'Satin', value: 'satin' },
-    { label: 'Textured', value: 'textured' },
-    { label: 'Smooth', value: 'smooth' },
-  ];
-  const [documents, setDocuments] = useState([
+  const [colorToggle, setColorToggle] = useState<boolean>(false);
+  const [printStep, setPrintStep] = useState<PrintStep>("init");
+  const [documents, setDocuments] = useState<Document[]>([
     { id: 1, name: 'Document 1', expanded: true, size: '', texture: '' },
   ]);
 
+  const addDocument = () => {
+    const newId = Date.now(); // Better unique ID
+    setDocuments(prev => [...prev, {
+      id: newId,
+      name: `Document ${prev.length + 1}`,
+      expanded: false,
+      size: '',
+      texture: ''
+    }]);
+  };
+
   const handlePrint = () => {
-    alert(`Printing with settings:\nSize: ${"size"}\nTexture: ${"texture"}\nMode: ${colorToggle ? 'Color' : 'B/W'}`);
-  };
-  const handleChange = (docId: number, value: string, field: "size" | "texture") => {
-    setDocuments(prev => prev.map(doc => doc.id === docId ? { ...doc, [field]: value } : doc));
-  };
-
-  const handleUpload = async () => {
-    try {
-      const result: DocumentPicker.DocumentPickerResult = await DocumentPicker.getDocumentAsync();
-
-      if (result.assets && result.assets.length > 0) {
-        const file = result.assets[0];
-        alert(`File selected:\nName: ${file.name}\nURI: ${file.uri}`);
-      } else {
-        alert('No file selected.');
-      }
-    } catch (error) {
-      console.error('Error picking document:', error);
-      alert('An error occurred while picking the document.');
+    const validDocs = documents.filter(doc => doc.uploadedFile && doc.size && doc.texture);
+    if (validDocs.length === 0) {
+      Alert.alert('Missing Information', 'Please upload files and select size/texture for all documents');
+      return;
     }
+    setPrintStep("shops");
   };
 
-  const handleAddDocument = () => {
-    const newId = documents.length + 1;
-    setDocuments([...documents, { id: newId, name: `Document ${newId}`, expanded: false, size: '', texture: '' }]);
-  };
+  // Components
+  const InitStep = () => (
+    <>
+      {documents.map(doc => <DocumentCard key={doc.id} doc={doc} setDocuments={setDocuments} />)}
+      <View style={styles.colorToggleSection}>
+        <Text style={styles.toggleText}>B/W</Text>
+        <Switch
+          value={colorToggle}
+          onValueChange={setColorToggle}
+          thumbColor={colorToggle ? '#000' : '#ccc'}
+          trackColor={{ false: '#ccc', true: '#666' }}
+        />
+        <Text style={styles.toggleText}>COLOR</Text>
+      </View>
 
-  const toggleDocumentExpansion = (id: number) => {
-    setDocuments((prevDocs) =>
-      prevDocs.map((doc) =>
-        doc.id === id ? { ...doc, expanded: !doc.expanded } : { ...doc, expanded: false }
-      )
-    );
-  };
+      <TouchableOpacity style={styles.printButton} onPress={handlePrint}>
+        <MaterialIcons name="print" size={20} color="#fff" />
+        <Text style={styles.printText}>Find Print Shops</Text>
+      </TouchableOpacity>
 
-  const header = (
-    <View style={styles.header}>
-      <Text style={styles.headerTitle}>Quick Print</Text>
+      <TouchableOpacity style={styles.addButton} onPress={addDocument}>
+        <Ionicons name="add" size={24} color="#fff" />
+      </TouchableOpacity>
+
+      <View style={{ height: 50 }}></View>
+    </>
+  );
+
+  const ShopsStep = () => (
+    <View style={styles.shopsContainer}>
+      <Text style={styles.stepTitle}>Available Print Shops</Text>
+      <Text style={styles.stepSubtitle}>Select a shop to continue</Text>
+      {/* Add shop cards here */}
+      <TouchableOpacity
+        style={styles.shopCard}
+        onPress={() => setPrintStep("order_confirmation")}
+      >
+        <Text>Digital Printing Solutions - 0.5km away</Text>
+      </TouchableOpacity>
     </View>
   );
 
-  return (
-    <ScreenLayout header={header}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {/** Documents Section */}
-        {documents.map((doc) => (
-          <View key={doc.id}>
-            <TouchableOpacity
-              style={styles.dropdown}
-              onPress={() => toggleDocumentExpansion(doc.id)}
-            >
-              <TextInput
-                style={{ fontSize: 16 }}
-                value={doc.name}
-                onChangeText={(text) =>
-                  setDocuments((prevDocs) =>
-                    prevDocs.map((d) => (d.id === doc.id ? { ...d, name: text } : d))
-                  )
-                }
-              />
-              <Ionicons
-                name={doc.expanded ? "chevron-up" : "chevron-down"}
-                size={20}
-                color="#000"
-                style={styles.arrowIcon}
-              />
-            </TouchableOpacity>
-            {doc.expanded && (
-              <View>
-                <CustomDropdown
-                  options={sizeOptions}
-                  selected={doc.size}
-                  setSelected={(val) => handleChange(doc.id, val, "size")}
-                  placeholder="Select Size"
-                />
-                <CustomDropdown
-                  options={textureOptions}
-                  selected={doc.texture}
-                  setSelected={(val) => handleChange(doc.id, val, "texture")}
-                  placeholder="Select Texture"
-                />
-                <View style={styles.uploadSection}>
-                  <Text style={styles.paperSize}>A4 - 210 x 297 mm</Text>
-                  <TouchableOpacity style={styles.uploadCard} onPress={handleUpload}>
-                    <Ionicons name="menu" size={20} style={styles.menuIcon} />
-                    <Ionicons name="cloud-upload-outline" size={40} color="#888" />
-                    <Text style={styles.uploadText}>Upload</Text>
-                  </TouchableOpacity>
-                </View>
-                <View style={styles.toggleRow}>
-                  <Text style={styles.toggleText}>B/W</Text>
-                  <Switch
-                    value={colorToggle}
-                    onValueChange={setColorToggle}
-                    thumbColor={colorToggle ? '#000' : '#ccc'}
-                  />
-                  <Text style={styles.toggleText}>COLOR</Text>
-                </View>
-              </View>
-            )}
+  const OrderConfirmationStep = () => (
+    <View style={styles.orderContainer}>
+      <View style={styles.shopHeader}>
+        <View style={styles.shopInfoRow}>
+          <Image
+            style={styles.shopLogo}
+            source={{ uri: "https://reactnative.dev/img/tiny_logo.png" }}
+          />
+          <View style={styles.shopInfo}>
+            <Text style={styles.shopName}>Digital Printing Solutions</Text>
+            <Text style={styles.shopAddress}>
+              22, Madambakkam Main Rd, opp. to medplus, Jyothi Nagar,
+              Noothencheri, Madambakkam, Chennai, Tamil Nadu 600126
+            </Text>
           </View>
-        ))}
+        </View>
+        <View style={styles.shopStatusRow}>
+          <Text style={styles.shopStatus}>Open · 0.5 kms away</Text>
+        </View>
+      </View>
+      <Selector />
+    </View>
+  );
 
-        {/** Print Button */}
-        <TouchableOpacity style={styles.printButton} onPress={handlePrint}>
-          <MaterialIcons name="print" size={20} color="#fff" />
-          <Text style={styles.printText}>Print</Text>
-        </TouchableOpacity>
+  const renderStep = () => {
+    switch (printStep) {
+      case "init": return <InitStep />;
+      case "shops": return <ShopsStep />;
+      case "order_confirmation": return <OrderConfirmationStep />;
+      default: return <InitStep />;
+    }
+  };
 
-        {/** Add Document Button */}
-        <TouchableOpacity style={styles.plusButton} onPress={handleAddDocument}>
-          <Text style={styles.plusText}>+</Text>
-        </TouchableOpacity>
-      </ScrollView>
+  return (
+    <ScreenLayout
+      header={
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <Ionicons name="arrow-back" size={24} color="#000" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Quick Print</Text>
+          <View style={{ width: 24 }} />
+        </View>
+      }
+    >
+      <View style={{ flex: 1, justifyContent: 'flex-end', borderTopLeftRadius: 20, borderTopRightRadius: 20, }}>
+        <View style={styles.mainContainer}>
+          <ScrollView
+            contentContainerStyle={styles.container}
+            showsVerticalScrollIndicator={false}
+          >
+            {renderStep()}
+          </ScrollView>
+        </View>
+      </View>
     </ScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
+  mainContainer: {
+    flex: 1,
+    justifyContent: "flex-end",
+    maxHeight: '90%',
+    backgroundColor: '#f5f5f5',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  // Header
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: '#bebebe',
+    backgroundColor: '#fff',
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: 'semibold',
+    fontSize: 20,
+    fontWeight: '600',
     color: '#000',
+  },
+  // Container
+  container: {
     flex: 1,
+    backgroundColor: '#f5f5f5',
+    paddingBottom: 100,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 16,
+    minHeight: '90%',
   },
-  scroll: {
-    backgroundColor: '#f2f2f2',
-    paddingBottom: 120,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    padding: 20,
-  },
-  dropdown: {
-    backgroundColor: '#e5e5e5',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 12,
-    fontSize: 16,
-  },
-  uploadSection: {
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  paperSize: {
-    fontSize: 13,
-    marginBottom: 8,
-  },
-  uploadCard: {
-    width: width * 0.5,
-    height: width * 0.6,
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 10,
-    position: 'relative',
-  },
-  menuIcon: {
-    position: 'absolute',
-    top: 10,
-    left: 10,
-    color: '#333',
-  },
-  uploadText: {
-    marginTop: 10,
-    fontSize: 14,
-    color: '#555',
-  },
-  toggleRow: {
+  // Color Toggle
+  colorToggleSection: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginVertical: 18,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
   },
   toggleText: {
-    fontSize: 14,
-    marginHorizontal: 10,
+    fontSize: 16,
+    fontWeight: '500',
+    marginHorizontal: 16,
+    color: '#333',
   },
+  // Buttons
   printButton: {
     backgroundColor: '#000',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 14,
-    borderRadius: 14,
-    marginBottom: 16,
-    marginHorizontal: 40,
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 20,
   },
   printText: {
     color: '#fff',
     marginLeft: 8,
     fontSize: 16,
+    fontWeight: '600',
   },
-  plusButton: {
+  addButton: {
     alignSelf: 'center',
     backgroundColor: '#666',
-    borderRadius: 25,
-    width: 40,
-    height: 40,
+    borderRadius: 28,
+    width: 56,
+    height: 56,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  plusText: {
+
+  // Steps
+  stepTitle: {
     fontSize: 24,
-    color: '#fff',
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 8,
   },
-  bottomNav: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 12,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+  stepSubtitle: {
+    fontSize: 16,
+    color: '#666',
+    marginBottom: 20,
+  },
+  shopsContainer: {
+    padding: 4,
+  },
+  shopCard: {
     backgroundColor: '#fff',
-    position: 'absolute',
-    bottom: 0,
-    width: '100%',
-    alignItems: 'center',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
   },
-  navPrint: {
-    backgroundColor: '#000',
-    padding: 10,
+
+  // Order Confirmation
+  orderContainer: {
+    flex: 1,
+  },
+  shopHeader: {
+    backgroundColor: '#fff',
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 20,
+  },
+  shopInfoRow: {
+    flexDirection: 'row',
+    marginBottom: 12,
+  },
+  shopLogo: {
+    width: 60,
+    height: 60,
     borderRadius: 30,
-    alignItems: 'center',
+    marginRight: 12,
+    backgroundColor: '#f0f0f0',
   },
-  navPrintText: {
+  shopInfo: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  shopName: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  shopAddress: {
+    fontSize: 13,
+    color: '#666',
+    lineHeight: 18,
+  },
+  shopStatusRow: {
+    flexDirection: 'row',
+  },
+  shopStatus: {
     fontSize: 12,
-    color: '#fff',
-  },
-  arrowIcon: {
-    position: 'absolute',
-    right: 10,
-    top: 14,
+    color: '#999',
   },
 });
