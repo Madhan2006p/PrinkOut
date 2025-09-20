@@ -17,13 +17,15 @@ import CustomDropdown from '@prinkout/components/CustomDropdown';
 import * as DocumentPicker from 'expo-document-picker';
 import { fetchSizeOptionsWithCache, fetchTextureOptionsWithCache, DropdownOption } from '@prinkout/services/optionsApi';
 import Selector from './Toggler';
+import { useNavigation } from '@react-navigation/native';
 
 const { width } = Dimensions.get('window');
 
-const DocumentCard = ({ doc, setDocuments }: { doc: Document, setDocuments: React.Dispatch<React.SetStateAction<Document[]>> }) => {
+const DocumentCard = ({ doc, setDocuments, goToShopStep }: { doc: Document, setDocuments: React.Dispatch<React.SetStateAction<Document[]>>, goToShopStep: () => void}) => {
     const [sizeOptions, setSizeOptions] = useState<DropdownOption[]>([]);
     const [textureOptions, setTextureOptions] = useState<DropdownOption[]>([]);
     const [isLoadingOptions, setIsLoadingOptions] = useState(false);
+    const navigation = useNavigation<any>();
 
     useEffect(() => {
         const loadOptions = async () => {
@@ -83,13 +85,29 @@ const DocumentCard = ({ doc, setDocuments }: { doc: Document, setDocuments: Reac
         }
     };
 
+    function navigateToNextPage(): void {
+        console.log('caling goToShopStep.');
+        goToShopStep();
+    }
+
+    const handleEdit = (docId: number) => {
+        console.log('Edit', `Edit action for document ID: ${docId}`);
+  console.log("Edit action for document ID:", doc.id);
+  navigation.navigate("EditScreen", { doc });
+
+    };
+
+    const handleMenu = (docId: number) => {
+    Alert.alert('Menu', `Menu action for document ID: ${docId}`);
+    };
     return (
         <ScrollView style={{ flex: 1 }}>
             <View key={doc.id} style={styles.documentCard}>
-            <TouchableOpacity
-                style={styles.documentHeader}
-                onPress={() => toggleDocumentExpansion(doc.id)}
-            >
+        <TouchableOpacity
+            style={styles.documentHeader}
+            onPress={() => toggleDocumentExpansion(doc.id)}
+        >
+            <View style={styles.documentHeaderContent}>
                 <TextInput
                     style={styles.documentNameInput}
                     value={doc.name}
@@ -101,7 +119,17 @@ const DocumentCard = ({ doc, setDocuments }: { doc: Document, setDocuments: Reac
                     size={20}
                     color="#666"
                 />
+            </View>
+            {/* New Button on the right */}
+            <TouchableOpacity
+                style={styles.nextPageButton}
+                onPress={() => navigateToNextPage()}  
+            >
+              <Ionicons name="print-outline" size={24} color={"#333"} />
+  
             </TouchableOpacity>
+        </TouchableOpacity>
+
 
             {doc.expanded && (
                 <View style={styles.documentContent}>
@@ -154,6 +182,23 @@ const DocumentCard = ({ doc, setDocuments }: { doc: Document, setDocuments: Reac
                                 resizeMode="cover"
                             />
                         )}
+
+                        <View style={styles.actionRow}>
+                            <TouchableOpacity style={styles.actionIcon}
+                                onPress={() => handleEdit(doc.id)}
+                            >
+                                <Ionicons name="pencil" size={16} color="#333" />
+                            </TouchableOpacity>
+
+                            <View style={{ width: 16 }} />
+
+                            <TouchableOpacity style={styles.actionIcon}
+                                onPress={() => handleMenu(doc.id)}
+                            >
+                                <Ionicons name="ellipsis-vertical" size={16} color="#333" />
+                            </TouchableOpacity>
+                            </View>
+
                     </View>
                 </View>
             )}
@@ -175,7 +220,7 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: '#e0e0e0',
         backgroundColor: '#fff',
-},
+    },
 
     documentCard: {
         backgroundColor: '#fff',
@@ -183,19 +228,38 @@ const styles = StyleSheet.create({
         marginBottom: 16,
         overflow: 'hidden',
     },
+
     documentHeader: {
         flexDirection: 'row',
+        justifyContent: 'space-between',  // Space out the left and right items
         alignItems: 'center',
-        justifyContent: 'space-between',
         padding: 16,
         backgroundColor: '#f8f8f8',
     },
+
+    documentHeaderContent: {
+        flexDirection: 'row',          // Align TextInput and Chevron icon in a row
+        alignItems: 'center',          // Vertically center the items
+        flex: 1,                       // Allow the content to take up available space
+    },
+
     documentNameInput: {
         flex: 1,
         fontSize: 16,
         fontWeight: '500',
         color: '#333',
+        paddingRight: 10,              // Space between input and icon
     },
+
+    nextPageButton: {
+        backgroundColor: '"#9a8f8fff"',    // Green button background
+        borderRadius: 20,              // Circular button
+        width: 40,                     // Button size
+        height: 40,                    // Button size
+        justifyContent: 'center',      // Center the icon inside
+        alignItems: 'center',          // Center the icon inside
+    },
+
     documentContent: {
         padding: 16,
         gap: 12,
@@ -205,6 +269,7 @@ const styles = StyleSheet.create({
         alignItems: 'center',
         marginTop: 8,
     },
+
     uploadCard: {
         width: width * 0.7,
         height: 120,
@@ -217,16 +282,19 @@ const styles = StyleSheet.create({
         borderStyle: 'dashed',
         position: 'relative',
     },
+
     uploadCardSuccess: {
         borderColor: '#4CAF50',
         backgroundColor: '#f1f8e9',
     },
+
     menuIcon: {
         position: 'absolute',
         top: 8,
         left: 8,
         color: '#666',
     },
+
     uploadText: {
         marginTop: 8,
         fontSize: 14,
@@ -246,4 +314,22 @@ const styles = StyleSheet.create({
         color: '#666',
         fontStyle: 'italic',
     },
-})
+    actionRow: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginTop: 12,
+        paddingHorizontal: 8,
+    },
+
+    actionIcon: {
+        backgroundColor: '#f8f8f8',
+        padding: 8,
+        borderRadius: 20,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.1,
+        shadowRadius: 2,
+        elevation: 2,
+    },
+});

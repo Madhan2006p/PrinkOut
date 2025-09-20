@@ -4,6 +4,7 @@ import AuthNavigator from './AuthNavigator';
 import CustomBottomTabNavigator from '../components/CustomBottomTabNavigator';
 import HomePage from '../../HomePage';
 import { AuthContext } from '../context/AuthContext';
+import EditScreen from '@prinkout/screens/folder/EditScreen';
 
 const Stack = createStackNavigator();
 
@@ -20,6 +21,7 @@ const RootNavigator = () => {
         // User is authenticated
         <>
           <Stack.Screen name="MainApp" component={CustomBottomTabNavigator} />
+          <Stack.Screen name="EditScreen" component={EditScreen} />
           {/* <Stack.Screen name="HomePage" component={HomePage} /> {/* check and remove if not needed */}
         </>
       ) : (

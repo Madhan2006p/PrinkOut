@@ -50,8 +50,8 @@ export default function QuickPrint() {
   // Components
   const InitStep = () => (
     <>
-      {documents.map(doc => <DocumentCard key={doc.id} doc={doc} setDocuments={setDocuments} />)}
-      <View style={styles.colorToggleSection}>
+      {documents.map(doc => <DocumentCard key={doc.id} doc={doc} setDocuments={setDocuments} goToShopStep={goToShopStep}  />)}
+      {/* <View style={styles.colorToggleSection}>
         <Text style={styles.toggleText}>B/W</Text>
         <Switch
           value={colorToggle}
@@ -60,20 +60,29 @@ export default function QuickPrint() {
           trackColor={{ false: '#ccc', true: '#666' }}
         />
         <Text style={styles.toggleText}>COLOR</Text>
-      </View>
+      </View> */}
 
-      <TouchableOpacity style={styles.printButton} onPress={handlePrint}>
+      {/* <TouchableOpacity style={styles.printButton} onPress={handlePrint}>
         <MaterialIcons name="print" size={20} color="#fff" />
         <Text style={styles.printText}>Find Print Shops</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={styles.addButton} onPress={addDocument}>
         <Ionicons name="add" size={24} color="#fff" />
-      </TouchableOpacity>
+      </TouchableOpacity> */}
 
       <View style={{ height: 50 }}></View>
     </>
   );
+
+  const goToShopStep = () => {
+    const validDocs = documents.filter(doc => doc.uploadedFile && doc.size && doc.texture);
+    if (validDocs.length === 0) {
+      Alert.alert('Missing Information', 'Please upload files and select size/texture for all documents');
+      return;
+    }
+    setPrintStep("shops");
+  };
 
   const ShopsStep = () => (
     <View style={styles.shopsContainer}>
