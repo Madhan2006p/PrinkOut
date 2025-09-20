@@ -20,7 +20,7 @@ const RootNavigator = () => {
         // User is authenticated
         <>
           <Stack.Screen name="MainApp" component={CustomBottomTabNavigator} />
-          <Stack.Screen name="HomePage" component={HomePage} />
+          {/* <Stack.Screen name="HomePage" component={HomePage} /> {/* check and remove if not needed */}
         </>
       ) : (
         // User is not authenticated

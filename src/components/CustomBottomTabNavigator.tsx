@@ -6,10 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import FoldersScreen from '../screens/folder/FoldersScreen';
 import BlogScreen from '../screens/BlogScreen';
-import PrintScreen from '../screens/PrintScreen';
 import ChatsNavigator from '../navigation/ChatsNavigator';
 import ProfileScreen from '../screens/ProfileScreen';
-import HomePage from '../../HomePage';
 import QuickPrint from '../../quickprint';
 
 const Tab = createBottomTabNavigator();
@@ -184,6 +182,7 @@ const CustomTabBar = ({ state, descriptors, navigation }: any) => {
 const CustomBottomTabNavigator = () => {
   return (
     <Tab.Navigator
+      initialRouteName="Print"
       tabBar={(props) => <CustomTabBar {...props} />}
       screenOptions={{
         headerShown: false,
