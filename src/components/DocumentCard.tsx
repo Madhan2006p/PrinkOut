@@ -1,3 +1,6 @@
+import { Image } from 'react-native';
+import { ScrollView } from 'react-native';
+
 import React, { useState, useEffect } from 'react';
 import {
     View,
@@ -13,6 +16,7 @@ import { Document } from '@prinkout/types/quickPrint.types';
 import CustomDropdown from '@prinkout/components/CustomDropdown';
 import * as DocumentPicker from 'expo-document-picker';
 import { fetchSizeOptionsWithCache, fetchTextureOptionsWithCache, DropdownOption } from '@prinkout/services/optionsApi';
+import Selector from './Toggler';
 
 const { width } = Dimensions.get('window');
 
@@ -80,7 +84,8 @@ const DocumentCard = ({ doc, setDocuments }: { doc: Document, setDocuments: Reac
     };
 
     return (
-        <View key={doc.id} style={styles.documentCard}>
+        <ScrollView style={{ flex: 1 }}>
+            <View key={doc.id} style={styles.documentCard}>
             <TouchableOpacity
                 style={styles.documentHeader}
                 onPress={() => toggleDocumentExpansion(doc.id)}
@@ -140,16 +145,38 @@ const DocumentCard = ({ doc, setDocuments }: { doc: Document, setDocuments: Reac
                                 {doc.uploadedFile ? doc.uploadedFile.name : 'Upload File'}
                             </Text>
                         </TouchableOpacity>
+
+                        {/* Image Preview: show if file is an image */}
+                        {doc.uploadedFile && doc.uploadedFile.mimeType?.startsWith('image/') && (
+                            <Image
+                                source={{ uri: doc.uploadedFile.uri }}
+                                style={styles.imagePreview}
+                                resizeMode="cover"
+                            />
+                        )}
                     </View>
                 </View>
             )}
         </View>
+        </ScrollView>
     )
 };
 
 export default DocumentCard;
 
 const styles = StyleSheet.create({
+    imagePreview: {
+        marginTop: 12,
+        width: width * 0.6,
+        height: undefined,
+        aspectRatio: 0.5,
+        maxHeight: 400, 
+        borderRadius: 8,
+        borderWidth: 1,
+        borderColor: '#e0e0e0',
+        backgroundColor: '#fff',
+},
+
     documentCard: {
         backgroundColor: '#fff',
         borderRadius: 12,

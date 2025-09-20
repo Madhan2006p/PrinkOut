@@ -1,5 +1,6 @@
 import React, { useRef, useState } from "react";
 import { View, Text, Pressable, Animated, StyleSheet } from "react-native";
+import OrderSummarySection from "./OrderSummarySection";
 
 export default function Selector({}) {
   const options = ["Pickup", "Delivery"];
@@ -12,7 +13,7 @@ export default function Selector({}) {
   };
 
   return (
-    <View style={styles.container}>
+    <><View style={styles.container}>
       <Animated.View
         style={[
           styles.slider,
@@ -23,14 +24,18 @@ export default function Selector({}) {
               outputRange: ["1.3%", "49.7%"], // evenly distributed
             }),
           },
-        ]}
-      />
+        ]} />
       {options.map((label, i) => (
         <Pressable key={i} style={styles.option} onPress={() => toggle(i)}>
           <Text style={{ color: selected === i ? "#333" : "#fff" }}>{label}</Text>
         </Pressable>
       ))}
     </View>
+    <View>{selected === 1 && (
+      <OrderSummarySection />
+    )}
+    </View>
+    </>
   );
 }
 
