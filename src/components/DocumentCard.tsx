@@ -12,7 +12,7 @@ import {
     Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Document } from '@prinkout/types/quickPrint.types';
+import { Document } from '@prinkou8t/types/quickPrint.types';
 import CustomDropdown from '@prinkout/components/CustomDropdown';
 import * as DocumentPicker from 'expo-document-picker';
 import { fetchSizeOptionsWithCache, fetchTextureOptionsWithCache, DropdownOption } from '@prinkout/services/optionsApi';
