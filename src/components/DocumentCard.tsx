@@ -12,7 +12,7 @@ import {
     Alert
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Document } from '@prinkou8t/types/quickPrint.types';
+import { Document } from '@prinkout/types/quickPrint.types';
 import CustomDropdown from '@prinkout/components/CustomDropdown';
 import * as DocumentPicker from 'expo-document-picker';
 import { fetchSizeOptionsWithCache, fetchTextureOptionsWithCache, DropdownOption } from '@prinkout/services/optionsApi';
@@ -174,6 +174,18 @@ const DocumentCard = ({ doc, setDocuments, goToShopStep }: { doc: Document, setD
                             </Text>
                         </TouchableOpacity>
 
+                        <TouchableOpacity 
+                            style={[styles.uploadCard, { marginTop: 10, height: 60, borderColor: '#2196F3', backgroundColor: '#e3f2fd' }]}
+                            onPress={() => navigation.navigate('DocumentScanner', { docId: doc.id })}
+                        >
+                             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                <Ionicons name="document-attach-outline" size={24} color="#2196F3" />
+                                <Text style={[styles.uploadText, { marginTop: 0, marginLeft: 10, color: '#2196F3', fontWeight: 'bold' }]}>
+                                    Process & Size (PDF/IMG)
+                                </Text>
+                             </View>
+                        </TouchableOpacity>
+
                         {/* Image Preview: show if file is an image */}
                         {doc.uploadedFile && doc.uploadedFile.mimeType?.startsWith('image/') && (
                             <Image
@@ -252,7 +264,7 @@ const styles = StyleSheet.create({
     },
 
     nextPageButton: {
-        backgroundColor: '"#9a8f8fff"',    // Green button background
+        backgroundColor: '#e8e4e4',    // Light gray button background
         borderRadius: 20,              // Circular button
         width: 40,                     // Button size
         height: 40,                    // Button size

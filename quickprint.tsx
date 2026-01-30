@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
   Alert
 } from 'react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Document } from '@prinkout/types/quickPrint.types';
 import ScreenLayout from '@prinkout/components/ScreenLayout';
 import Selector from '@prinkout/components/Toggler';
@@ -23,9 +23,22 @@ export default function QuickPrint() {
   const navigation = useNavigation();
   const [colorToggle, setColorToggle] = useState<boolean>(false);
   const [printStep, setPrintStep] = useState<PrintStep>("init");
+  const route = useRoute<any>();
   const [documents, setDocuments] = useState<Document[]>([
     { id: 1, name: 'Document 1', expanded: true, size: '', texture: '' },
   ]);
+
+  useEffect(() => {
+    if (route.params?.scannedDocumentUri && route.params?.docId) {
+       const { scannedDocumentUri, docId } = route.params;
+       setDocuments(prev => prev.map(d => d.id === docId ? { 
+           ...d, 
+           uploadedFile: { uri: scannedDocumentUri, name: 'Scanned Document.pdf', mimeType: 'application/pdf', size: 0 } as any // Mock file object
+       } : d));
+       // Clear params to prevent re-trigger on focus if needed, but params usually persist until changed.
+       navigation.setParams({ scannedDocumentUri: undefined, docId: undefined } as any);
+    }
+  }, [route.params?.scannedDocumentUri, route.params?.docId]);
 
   const addDocument = () => {
     const newId = Date.now(); // Better unique ID
